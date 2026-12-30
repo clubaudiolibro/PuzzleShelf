@@ -1,3 +1,5 @@
+<!-- "Linea a P": il Percorso disegna la P di PuzzleShelf partendo dal pallino -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#D9360B" android:pathData="M54,38a16,16 0 1,0 0.01,0z" />
+    <path android:strokeColor="#D9360B" android:strokeWidth="11" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M42,74V36H66V56H57.5" />
+    <path android:fillColor="#111111" android:pathData="M33,74a9,9 0 1,0 18,0a9,9 0 1,0 -18,0Z" />
 </vector>
