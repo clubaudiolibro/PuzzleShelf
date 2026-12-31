@@ -25,7 +25,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.delay
 
 @Composable
-fun PlayScreen(store: Store, game: Game, number: Int, onBack: () -> Unit, onNext: (Int) -> Unit) {
+fun PlayScreen(store: Store, game: Game, number: Int, onBack: () -> Unit, onHome: () -> Unit, onNext: (Int) -> Unit) {
     val puzzle = remember(game, number) { store.puzzle(game, number) }
     val record = store.progress.record(game, number)
     // una partita ripristinata da un file potrebbe non avere la forma giusta
@@ -100,7 +100,7 @@ fun PlayScreen(store: Store, game: Game, number: Int, onBack: () -> Unit, onNext
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false), Alignment.TopCenter) {
                 val side = minOf(maxWidth, maxHeight, 560.dp)
                 GameBoard(
-                    puzzle, state, if (store.progress.showErrors && !over) puzzle.errors(state) else emptySet(), enabled = !over,
+                    puzzle, state, enabled = !over,
                     selected = selected, onSelect = { selected = it }, onChange = { change(it) }, modifier = Modifier.width(side),
                     autoExclude = store.progress.autoExclude,
                 )
@@ -129,7 +129,10 @@ fun PlayScreen(store: Store, game: Game, number: Int, onBack: () -> Unit, onNext
             val next = store.progress.next(game, after = number)
             if (store.progress.record(game, next).status != Status.COMPLETATO) MainButton("Vai al $next", game.color) { onNext(next) }
             Spacer(Modifier.height(12.dp))
-            PlainButton("Rigioca") { restart() }
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                PlainButton("Rigioca", Modifier.weight(1f)) { restart() }
+                PlainButton("Home", Modifier.weight(1f), onClick = onHome)
+            }
         } else {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
                 Tool("Annulla", Icons.undo, history.isNotEmpty()) {

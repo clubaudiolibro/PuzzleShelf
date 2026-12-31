@@ -1,5 +1,5 @@
-1.1.1
+1.2.0
 
-- Rettangoli: un rettangolo nuovo non copre più quelli già fatti: si ferma prima. Per cambiarne uno, toccalo e si cancella.
-- Percorso: toccando un punto qualsiasi della linea, si cancella fino a lì e si riparte da quel punto.
-- Percorso: a inizio partita è evidenziato l'1, da cui si parte.
+- Home: tolta la riga che suggeriva cosa giocare.
+- A puzzle finito c'è anche il tasto Home, che riporta all'elenco dei giochi.
+- Gli errori non vengono più evidenziati in nero, in nessun gioco.

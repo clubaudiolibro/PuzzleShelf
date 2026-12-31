@@ -32,11 +32,8 @@ import it.clubaudiolibro.puzzleshelf.data.Store
 import java.time.LocalDate
 
 @Composable
-fun HomeScreen(store: Store, onOpen: (Game) -> Unit, onPlay: (Game, Int) -> Unit) {
+fun HomeScreen(store: Store, onOpen: (Game) -> Unit) {
     val progress = store.progress
-    val game = progress.last?.let { Game.of(it.game) } ?: Game.REGINE
-    val number = progress.next(game)
-    val record = progress.record(game, number)
     val total = Game.entries.size * Tier.COUNT
     val done = Stats.done(progress)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Linea.margin)) {
@@ -45,7 +42,6 @@ fun HomeScreen(store: Store, onOpen: (Game) -> Unit, onPlay: (Game, Int) -> Unit
             val streak = Stats.streak(progress.days, LocalDate.now())
             if (streak > 0) Label(if (streak == 1) "1 giorno di fila" else "$streak giorni di fila", 15, weight = Semi, color = Linea.muted)
         }
-        val running = record.status == Status.IN_CORSO
         Percent(Format.percent(done, total))
         Label("${Format.count(done)} puzzle completati su ${Format.count(total)}", 15, color = Linea.muted)
         // quanto ha dato ogni gioco, con il suo colore
@@ -58,14 +54,7 @@ fun HomeScreen(store: Store, onOpen: (Game) -> Unit, onPlay: (Game, Int) -> Unit
                 x += width
             }
         }
-        Row(
-            Modifier.fillMaxWidth().padding(top = 16.dp).background(game.color).clickable(role = Role.Button) { onPlay(game, number) }.padding(horizontal = 16.dp, vertical = 14.dp),
-            Arrangement.SpaceBetween, Alignment.CenterVertically,
-        ) {
-            Label("${game.title} $number", 22, Modifier.weight(1f), Extra, Linea.paper)
-            Label(if (running) "Riprendi, ${Format.clock(record.ms)}" else "Gioca", 18, weight = Semi, color = Linea.paper)
-        }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         for (g in Game.entries) {
             val stats = Stats.of(progress, g)
             Column(Modifier.fillMaxWidth().height(60.dp).clickable(role = Role.Button) { onOpen(g) }, Arrangement.Center) {

@@ -69,7 +69,7 @@ enum class Game(val key: String, val title: String, val rule: String, val rules:
         listOf(
             "Trascina il dito da un'isola verso un'altra per mettere un ponte.",
             "Ripeti per farne due, e ancora per toglierli. Puoi anche toccare lo spazio tra le due isole.",
-            "Un'isola piena di colore ha tutti i suoi ponti; se diventa nera ne ha troppi.",
+            "Un'isola piena di colore ha tutti i ponti che le servono.",
         ),
     );
 

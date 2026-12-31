@@ -32,12 +32,12 @@ fun AppRoot(store: Store) {
             Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
                 when (page[0]) {
                     "partita" -> Game.of(page[1])!!.let { game ->
-                        PlayScreen(store, game, page[2].toInt(), ::back) { next -> stack = stack.dropLast(1) + "partita/${game.key}/$next" }
+                        PlayScreen(store, game, page[2].toInt(), ::back, { stack = listOf(GIOCHI) }) { next -> stack = stack.dropLast(1) + "partita/${game.key}/$next" }
                     }
                     "griglia" -> Game.of(page[1])!!.let { game -> LevelsScreen(store, game, ::back) { open("partita/${game.key}/$it") } }
                     STATISTICHE -> StatsScreen(store)
                     BACKUP -> BackupScreen(store)
-                    else -> HomeScreen(store, { open("griglia/${it.key}") }, { game, n -> open("partita/${game.key}/$n") })
+                    else -> HomeScreen(store) { open("griglia/${it.key}") }
                 }
             }
         }

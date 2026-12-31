@@ -67,8 +67,16 @@ class ProgressTest {
 
     @Test
     fun `backup andata e ritorno senza perdite`() {
-        val p = Progress(showErrors = false, autoExclude = true).played(game, 7, listOf(0, 1, 2)).timed(Game.PONTI, 1000, 5).completed(Game.PONTI, 1000, today)
+        val p = Progress(autoExclude = true).played(game, 7, listOf(0, 1, 2)).timed(Game.PONTI, 1000, 5).completed(Game.PONTI, 1000, today)
         assertEquals(p, Backup.decode(Backup.encode(p, 1)))
+    }
+
+    @Test
+    fun `i dati delle versioni vecchie si leggono ancora`() {
+        // fino alla 1.1.1 c'era anche "showErrors"
+        val old = Backup.encode(Progress(autoExclude = true), 1).replace("\"autoExclude\"", "\"showErrors\":false,\"autoExclude\"")
+        assertTrue("showErrors" in old)
+        assertEquals(Progress(autoExclude = true), Backup.decode(old))
     }
 
     @Test

@@ -38,7 +38,6 @@ data class Progress(
     /** I giorni (come numero progressivo) in cui è stato completato almeno un puzzle. */
     val days: Set<Long> = emptySet(),
     val last: Position? = null,
-    val showErrors: Boolean = true,
     /** In Regine: ogni regina esclude da sola riga, colonna e caselle attorno. */
     val autoExclude: Boolean = false,
 ) {

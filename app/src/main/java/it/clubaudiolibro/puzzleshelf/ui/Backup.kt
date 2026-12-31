@@ -185,8 +185,6 @@ fun BackupScreen(store: Store) {
         PlainButton("Ripristina da un file", enabled = idle, onClick = actions::restoreFromFile)
         if (actions.hasSafetyCopy) PlainButton("Torna ai dati di prima del ripristino", enabled = idle, onClick = actions::restoreSafetyCopy)
 
-        Label("Partita", 20, Modifier.padding(top = 14.dp), Extra)
-        Toggle("Segnala gli errori", "Le caselle che violano una regola diventano nere mentre giochi.", store.progress.showErrors, true) { on -> store.update { it.copy(showErrors = on) } }
         Label("Versione ${BuildConfig.VERSION_NAME}", 14, Modifier.padding(vertical = 16.dp), color = Linea.muted)
     }
 

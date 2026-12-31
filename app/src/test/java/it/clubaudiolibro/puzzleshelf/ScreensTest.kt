@@ -121,7 +121,7 @@ class ScreensTest {
         val number = 320
         val p = store.puzzle(Game.REGINE, number) as Regine
         openPuzzle(Game.REGINE, number)
-        // due regine in conflitto si vedono in nero
+        // due regine in conflitto restano come le altre
         for (c in 0..1) repeat(2) { board("Regine").performTouchInput { click(at(c, p.n)) } }
         assertEquals(setOf(0, 1), p.errors(store.progress.record(Game.REGINE, number).state))
         shot("6-regine-errore")
@@ -145,6 +145,12 @@ class ScreensTest {
         rule.onNodeWithText("Completato").assertExists()
         assertEquals(Status.COMPLETATO, store.progress.record(Game.REGINE, number).status)
         shot("7-completato")
+        // da un puzzle finito si torna dritti alla home
+        tap("Home")
+        rule.onNodeWithText("puzzle completati su", substring = true).assertExists()
+        rule.onAllNodesWithText("Riprendi", substring = true).assertCountEquals(0)
+        rule.onAllNodesWithText("Regine").onLast().performClick()
+        rule.onNodeWithContentDescription("Puzzle $number, completato").performClick()
         tap("Rigioca")
         assertEquals(p.initial, store.progress.record(Game.REGINE, number).state)
         assertEquals(Status.COMPLETATO, store.progress.record(Game.REGINE, number).status)
@@ -235,9 +241,9 @@ class ScreensTest {
     @Test
     fun ripristinoEFile() {
         val before = store.progress
-        val copy = Backup.encode(Progress(showErrors = false), 1)
+        val copy = Backup.encode(Progress(autoExclude = true), 1)
         kotlinx.coroutines.runBlocking { store.restore(copy) }
-        assertEquals(Progress(showErrors = false), store.progress)
+        assertEquals(Progress(autoExclude = true), store.progress)
         assertEquals(before, Backup.decode(store.safetyCopy.readText()))
         // riaperta, l'app rilegge dal file quello che aveva
         assertEquals(store.progress, Store(RuntimeEnvironment.getApplication()).progress)

@@ -35,9 +35,6 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
 
-/** Gli sbagli si vedono in negativo, uguali in tutti i giochi: casella nera e segno bianco. */
-private val wrong = Linea.ink
-
 /** Una tavola: coordinate in caselle, [measurer] per i numeri. */
 private class Pen(val scope: DrawScope, val n: Int, private val measurer: TextMeasurer) {
     val cell = scope.size.width / n
@@ -137,19 +134,19 @@ private fun cellAt(p: Offset, n: Int): Int? {
 
 @Composable
 fun GameBoard(
-    puzzle: Puzzle, state: List<Int>, errors: Set<Int>, enabled: Boolean, selected: Int?,
+    puzzle: Puzzle, state: List<Int>, enabled: Boolean, selected: Int?,
     onSelect: (Int) -> Unit, onChange: (List<Int>) -> Unit, modifier: Modifier = Modifier, autoExclude: Boolean = false,
 ) = when (puzzle) {
-    is Regine -> RegineBoard(puzzle, state, errors, enabled, autoExclude, onChange, modifier)
-    is SoleLuna -> SoleLunaBoard(puzzle, state, errors, enabled, onChange, modifier)
+    is Regine -> RegineBoard(puzzle, state, enabled, autoExclude, onChange, modifier)
+    is SoleLuna -> SoleLunaBoard(puzzle, state, enabled, onChange, modifier)
     is Percorso -> PercorsoBoard(puzzle, state, enabled, onChange, modifier)
-    is Sudoku -> SudokuBoard(puzzle, state, errors, enabled, selected, onSelect, modifier)
+    is Sudoku -> SudokuBoard(puzzle, state, enabled, selected, onSelect, modifier)
     is Rettangoli -> RettangoliBoard(puzzle, state, enabled, onChange, modifier)
-    is Ponti -> PontiBoard(puzzle, state, errors, enabled, onChange, modifier)
+    is Ponti -> PontiBoard(puzzle, state, enabled, onChange, modifier)
 }
 
 @Composable
-private fun RegineBoard(p: Regine, state: List<Int>, errors: Set<Int>, enabled: Boolean, auto: Boolean, onChange: (List<Int>) -> Unit, modifier: Modifier) {
+private fun RegineBoard(p: Regine, state: List<Int>, enabled: Boolean, auto: Boolean, onChange: (List<Int>) -> Unit, modifier: Modifier) {
     var draft by remember(p) { mutableStateOf<List<Int>?>(null) }
     var first by remember(p) { mutableStateOf<Int?>(null) }
     val now by rememberUpdatedState(state)
@@ -167,7 +164,7 @@ private fun RegineBoard(p: Regine, state: List<Int>, errors: Set<Int>, enabled: 
         val s = draft ?: state
         val thin = cell * .02f
         val thick = cell * .075f
-        for (i in s.indices) fill(i, if (i in errors) wrong else Linea.areas[p.region[i]])
+        for (i in s.indices) fill(i, Linea.areas[p.region[i]])
         grid(thin)
         for (i in s.indices) {
             val c = corner(i)
@@ -177,28 +174,28 @@ private fun RegineBoard(p: Regine, state: List<Int>, errors: Set<Int>, enabled: 
         frame(thick)
         val excluded = if (auto) p.autoExcluded(s) else emptySet()
         for (i in s.indices) when {
-            s[i] == Regine.QUEEN -> crown(i, if (i in errors) Linea.paper else Linea.ink)
+            s[i] == Regine.QUEEN -> crown(i, Linea.ink)
             s[i] == Regine.EXCLUDED || i in excluded -> scope.drawCircle(Linea.ink, cell * .07f, center(i))
         }
     }
 }
 
 @Composable
-private fun SoleLunaBoard(p: SoleLuna, state: List<Int>, errors: Set<Int>, enabled: Boolean, onChange: (List<Int>) -> Unit, modifier: Modifier) {
+private fun SoleLunaBoard(p: SoleLuna, state: List<Int>, enabled: Boolean, onChange: (List<Int>) -> Unit, modifier: Modifier) {
     var first by remember(p) { mutableStateOf<Int?>(null) }
     Board(
         p.n, "Tavola di Sole e Luna", enabled, modifier,
         start = { first = cellAt(it, p.n) }, move = {},
         end = { moved -> first?.takeIf { !moved }?.let { onChange(p.next(state, it)) } },
     ) {
-        for (i in state.indices) fill(i, if (i in errors) wrong else if (p.isGiven(i)) Linea.given else Linea.paper)
+        for (i in state.indices) fill(i, if (p.isGiven(i)) Linea.given else Linea.paper)
         grid(cell * .02f)
         frame(cell * .075f)
         for (i in state.indices) {
             // dati o messi da te, i simboli sono identici: cambia solo il fondo
             when (state[i]) {
-                SoleLuna.SUN -> sun(i, if (i in errors) Linea.paper else Linea.sun)
-                SoleLuna.MOON -> moon(i, if (i in errors) Linea.paper else Linea.moon)
+                SoleLuna.SUN -> sun(i, Linea.sun)
+                SoleLuna.MOON -> moon(i, Linea.moon)
             }
         }
         fun sign(kind: Char, at: Offset) {
@@ -259,20 +256,20 @@ private fun PercorsoBoard(p: Percorso, state: List<Int>, enabled: Boolean, onCha
 }
 
 @Composable
-private fun SudokuBoard(p: Sudoku, state: List<Int>, errors: Set<Int>, enabled: Boolean, selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier) {
+private fun SudokuBoard(p: Sudoku, state: List<Int>, enabled: Boolean, selected: Int?, onSelect: (Int) -> Unit, modifier: Modifier) {
     Board(
         p.n, "Tavola di Mini Sudoku", enabled, modifier,
         start = { at -> cellAt(at, p.n)?.let(onSelect) }, move = {}, end = {},
     ) {
         val same = selected?.let { state[it] }?.takeIf { it != 0 }
-        for (i in 0 until Sudoku.CELLS) fill(i, if (i in errors) wrong else if (same != null && state[i] == same) Game.SUDOKU.tint else Linea.paper)
+        for (i in 0 until Sudoku.CELLS) fill(i, if (same != null && state[i] == same) Game.SUDOKU.tint else Linea.paper)
         grid(cell * .02f)
         val thick = cell * .06f
         line(Offset(3 * cell, 0f), Offset(3 * cell, 6 * cell), thick)
         for (r in listOf(2, 4)) line(Offset(0f, r * cell), Offset(6 * cell, r * cell), thick)
         frame(cell * .075f)
         for (i in 0 until Sudoku.CELLS) {
-            val color = if (i in errors) Linea.paper else if (p.isGiven(i)) Linea.ink else Game.SUDOKU.color
+            val color = if (p.isGiven(i)) Linea.ink else Game.SUDOKU.color
             if (state[i] != 0) number("${state[i]}", center(i), .54f, color)
             else for (d in 1..6) if (state[Sudoku.CELLS + i] shr d and 1 == 1) {
                 number("$d", center(i) + Offset(((d - 1) % 3 - 1) * cell * .27f, ((d - 1) / 3 - .5f) * cell * .4f), .25f, Game.SUDOKU.color)
@@ -332,7 +329,7 @@ private fun RettangoliBoard(p: Rettangoli, state: List<Int>, enabled: Boolean, o
 }
 
 @Composable
-private fun PontiBoard(p: Ponti, state: List<Int>, errors: Set<Int>, enabled: Boolean, onChange: (List<Int>) -> Unit, modifier: Modifier) {
+private fun PontiBoard(p: Ponti, state: List<Int>, enabled: Boolean, onChange: (List<Int>) -> Unit, modifier: Modifier) {
     var from by remember(p) { mutableStateOf(Offset.Zero) }
     var to by remember(p) { mutableStateOf<Offset?>(null) }
     fun centerOf(i: Int) = p.islands[i].let { Offset(it.column + .5f, it.row + .5f) }
@@ -376,10 +373,10 @@ private fun PontiBoard(p: Ponti, state: List<Int>, errors: Set<Int>, enabled: Bo
         p.islands.forEachIndexed { i, island ->
             val at = center(island.row, island.column)
             val full = p.count(state, i) == island.bridges
-            val fill = if (i in errors) wrong else if (full) Game.PONTI.color else Linea.paper
+            val fill = if (full) Game.PONTI.color else Linea.paper
             scope.drawCircle(fill, cell * .38f, at)
-            scope.drawCircle(if (full && i !in errors) Game.PONTI.color else Linea.ink, cell * .38f, at, style = Stroke(cell * .055f))
-            number("${island.bridges}", at, .42f, if (full || i in errors) Linea.paper else Linea.ink, Extra)
+            scope.drawCircle(if (full) Game.PONTI.color else Linea.ink, cell * .38f, at, style = Stroke(cell * .055f))
+            number("${island.bridges}", at, .42f, if (full) Linea.paper else Linea.ink, Extra)
         }
     }
 }
