@@ -1,0 +1,5 @@
+<resources>
+    <!-- lo stile Linea, usato prima che compaia l'interfaccia (vedi ui/Linea.kt) -->
+    <color name="background">#FFFFFF</color>
+    <color name="accent">#D9360B</color>
+</resources>
