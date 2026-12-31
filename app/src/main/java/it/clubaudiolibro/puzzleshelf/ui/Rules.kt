@@ -20,7 +20,7 @@ fun RulesScreen(game: Game, onClose: () -> Unit) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Label(game.title, 20, Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp), Extra)
             val puzzle = game.example
-            GameBoard(puzzle, puzzle.solved, emptySet(), enabled = false, selected = null, onSelect = {}, onChange = {}, modifier = Modifier.width(210.dp))
+            GameBoard(puzzle, puzzle.solved, enabled = false, selected = null, onSelect = {}, onChange = {}, modifier = Modifier.width(210.dp))
             Label("Un esempio già risolto", 14, Modifier.padding(top = 8.dp), color = Linea.muted)
             Points("Regole", game.rules, game)
             Points("Come si fa", game.moves, game)

@@ -48,7 +48,7 @@ def present(label):
 
 
 def tap_last(label):
-    """L'ultima voce con questo nome: nella Home il gioco in primo piano compare anche in cima."""
+    """L'ultima voce con questo nome, scorrendo la lista se serve."""
     for _ in range(4):
         found = [n for n in nodes() if n.get("text") == label]
         if found:
@@ -90,8 +90,9 @@ def main():
     adb("logcat", "-c")
     adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
 
-    # prima apertura: si propone Regine 1; una mossa e il puzzle risulta in corso
-    tap("Gioca")
+    # prima apertura: Regine 1; una mossa e il puzzle risulta in corso
+    tap_last("Regine")
+    tap("Gioca il 1")
     find("Regine 1")
     x, y = find("Tavola di Regine")
     adb("shell", "input", "tap", str(x), str(y))
@@ -117,8 +118,9 @@ def main():
     tap("Vai al 2")
     find("Regine 2")
     tap("Indietro")
-    find("Puzzle 1, completato")
-    tap("Indietro")
+    # riaperto il puzzle finito, il tasto Home riporta all'elenco dei giochi
+    tap("Puzzle 1, completato")
+    tap("Home")
 
     # ogni gioco si apre
     for name in ("Sole e Luna", "Percorso", "Mini Sudoku", "Rettangoli", "Ponti"):
