@@ -162,14 +162,14 @@ class Percorso(override val n: Int, val numbers: List<Int>, private val walls: S
         return number == path.maxOf { numbers[it] } + 1 && (number != last || path.size == n * n - 1)
     }
 
-    /** Il prossimo numero da raggiungere, null se sono finiti. */
-    fun nextNumber(path: List<Int>): Int? = (path.maxOf { numbers[it] } + 1).takeIf { it <= last }
+    /** Il numero da evidenziare: l'1 finché la linea non parte, poi il prossimo da raggiungere, null se sono finiti. */
+    fun nextNumber(path: List<Int>): Int? = if (path.size == 1) 1 else (path.maxOf { numbers[it] } + 1).takeIf { it <= last }
 
-    /** Toccando un numero già raggiunto la linea si cancella fino a lì. Le altre caselle non cancellano niente. */
-    fun backTo(path: List<Int>, cell: Int): List<Int> =
-        if (numbers[cell] != 0 && cell in path) path.subList(0, path.indexOf(cell) + 1).toList() else path
+    /** Appoggiando il dito sulla linea, tutto quello che viene dopo si cancella e si riparte da lì. */
+    fun start(path: List<Int>, cell: Int): List<Int> =
+        if (cell in path) path.subList(0, path.indexOf(cell) + 1).toList() else go(path, cell)
 
-    /** Porta la linea verso [cell], dritta fin dove può. Se ci è già passata resta com'è. */
+    /** Trascinando, porta la linea verso [cell], dritta fin dove può. Se ci è già passata resta com'è. */
     fun go(path: List<Int>, cell: Int): List<Int> {
         if (cell in path) return path
         val from = path.last()
@@ -282,8 +282,22 @@ class Rettangoli(override val n: Int, val numbers: List<Int>, private val answer
     /** Il colore di un rettangolo disegnato: quello del suo numero, null se non ne contiene esattamente uno. */
     fun color(rect: Rect): Int? = colors.keys.filter { rect.contains(it / n, it % n) }.singleOrNull()?.let(colors::get)
 
-    /** Il rettangolo nuovo prende il posto di quelli che copre. */
-    fun add(state: List<Int>, rect: Rect): List<Int> = encode(rects(state).filterNot { it.overlaps(rect) } + rect)
+    /** Un rettangolo nuovo non può coprire quelli già fatti: in quel caso non succede niente. */
+    fun add(state: List<Int>, rect: Rect): List<Int> = rects(state).let { all -> if (all.any { it.overlaps(rect) }) state else encode(all + rect) }
+
+    /**
+     * Il rettangolo che si disegna trascinando da [from] a [to]: se ne incontra altri si ferma prima,
+     * prendendo più caselle che può. Null se si parte da dentro un rettangolo già fatto.
+     */
+    fun draw(state: List<Int>, from: Int, to: Int): Rect? {
+        val others = rects(state)
+        fun rect(row: Int, column: Int) =
+            Rect(minOf(from / n, row), minOf(from % n, column), abs(from / n - row) + 1, abs(from % n - column) + 1)
+        fun between(a: Int, b: Int) = if (a <= b) a..b else b..a
+        return between(from / n, to / n).flatMap { r -> between(from % n, to % n).map { c -> rect(r, c) } }
+            .filter { r -> others.none { it.overlaps(r) } }
+            .maxByOrNull { it.area }
+    }
     fun removeAt(state: List<Int>, cell: Int): List<Int> = encode(rects(state).filterNot { it.contains(cell / n, cell % n) })
 
     override fun isSolved(state: List<Int>) = rects(state).toSet() == answer.toSet()

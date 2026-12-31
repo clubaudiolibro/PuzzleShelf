@@ -62,13 +62,15 @@ class PuzzleTest {
     }
 
     @Test
-    fun `percorso, ripassare non cancella, un numero riporta indietro, i muri fermano`() {
+    fun `percorso, ripassare non cancella, un tocco riporta indietro, i muri fermano`() {
         val p = all(Game.PERCORSO).first() as Percorso
         val path = p.solved.subList(0, 6)
         for (c in path) assertEquals(path, p.go(path, c))
         val whole = p.solved.dropLast(1)
-        whole.forEachIndexed { i, c -> assertEquals(if (p.numbers[c] != 0) whole.subList(0, i + 1) else whole, p.backTo(whole, c)) }
-        assertEquals(2, p.nextNumber(p.initial))
+        whole.forEachIndexed { i, c -> assertEquals(whole.subList(0, i + 1), p.start(whole, c)) }
+        assertEquals(p.solved.subList(0, 2), p.start(p.initial, p.solved[1]))
+        assertEquals(1, p.nextNumber(p.initial))
+        assertEquals(2, p.nextNumber(p.solved.subList(0, 2)))
         assertNull(p.nextNumber(p.solved))
         for (puzzle in all(Game.PERCORSO).take(200).map { it as Percorso }) for (c in 0 until puzzle.n * puzzle.n) {
             if (puzzle.wallRight(c)) assertFalse(puzzle.open(c, c + 1))
@@ -93,9 +95,16 @@ class PuzzleTest {
     }
 
     @Test
-    fun `rettangoli, quello nuovo sostituisce quelli che copre`() {
+    fun `rettangoli, quello nuovo non copre quelli già fatti`() {
         val p = all(Game.RETTANGOLI).first() as Rettangoli
-        val whole = p.add(p.solved, Rect(0, 0, p.n, p.n))
+        assertEquals(p.solved, p.add(p.solved, Rect(0, 0, p.n, p.n)))
+        val one = p.add(p.initial, Rect(1, 2, 2, 2))
+        assertEquals(one, p.add(one, Rect(2, 3, 2, 2)))
+        assertEquals(Rect(0, 0, 1, 2), p.draw(p.initial, 1, 0))
+        // trascinando contro un altro rettangolo ci si ferma prima; da dentro non si disegna
+        assertEquals(Rect(1, 0, 2, 2), p.draw(one, p.n, 2 * p.n + 4))
+        assertNull(p.draw(one, p.n + 2, 0))
+        val whole = p.add(p.initial, Rect(0, 0, p.n, p.n))
         assertEquals(listOf(Rect(0, 0, p.n, p.n)), p.rects(whole))
         assertFalse(p.fits(Rect(0, 0, p.n, p.n)))
         assertTrue(p.removeAt(whole, 3).isEmpty())

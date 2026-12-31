@@ -227,17 +227,12 @@ private fun SoleLunaBoard(p: SoleLuna, state: List<Int>, errors: Set<Int>, enabl
 private fun PercorsoBoard(p: Percorso, state: List<Int>, enabled: Boolean, onChange: (List<Int>) -> Unit, modifier: Modifier) {
     var draft by remember(p) { mutableStateOf<List<Int>?>(null) }
     val now by rememberUpdatedState(state)
-    var first by remember(p) { mutableStateOf<Int?>(null) }
     fun go(at: Offset) { cellAt(at, p.n)?.let { draft = p.go(draft ?: now, it) } }
     Board(
         p.n, "Tavola di Percorso", enabled, modifier,
-        start = { draft = null; first = cellAt(it, p.n); go(it) }, move = ::go,
-        // solo un tocco, senza trascinare, può accorciare la linea
-        end = { moved ->
-            val s = draft ?: now
-            onChange(first?.takeIf { !moved }?.let { p.backTo(s, it) } ?: s)
-            draft = null
-        },
+        // la linea si accorcia solo dove si appoggia il dito, mai ripassandoci sopra
+        start = { at -> draft = cellAt(at, p.n)?.let { p.start(now, it) } }, move = ::go,
+        end = { draft?.let(onChange); draft = null },
     ) {
         val s = draft ?: state
         val next = p.nextNumber(s)?.let { p.numbers.indexOf(it) }
@@ -294,11 +289,6 @@ private fun SudokuBoard(p: Sudoku, state: List<Int>, errors: Set<Int>, enabled: 
 private fun RettangoliBoard(p: Rettangoli, state: List<Int>, enabled: Boolean, onChange: (List<Int>) -> Unit, modifier: Modifier) {
     var from by remember(p) { mutableStateOf<Int?>(null) }
     var draft by remember(p) { mutableStateOf<Rect?>(null) }
-    fun rect(a: Int, b: Int): Rect {
-        val rows = listOf(a / p.n, b / p.n).sorted()
-        val columns = listOf(a % p.n, b % p.n).sorted()
-        return Rect(rows[0], columns[0], rows[1] - rows[0] + 1, columns[1] - columns[0] + 1)
-    }
     Board(
         p.n, "Tavola di Rettangoli", enabled, modifier,
         start = { from = cellAt(it, p.n); draft = null },
@@ -306,7 +296,7 @@ private fun RettangoliBoard(p: Rettangoli, state: List<Int>, enabled: Boolean, o
             // il dito può uscire dalla tavola: conta la casella più vicina
             val b = cellAt(Offset(at.x.coerceIn(0f, p.n - .01f), at.y.coerceIn(0f, p.n - .01f)), p.n)
             val a = from
-            if (a != null && b != null) draft = rect(a, b)
+            if (a != null && b != null) draft = p.draw(state, a, b)
         },
         end = { moved ->
             val r = draft
