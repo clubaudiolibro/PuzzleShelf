@@ -160,6 +160,7 @@ class ScreensTest {
 
         val b = store.puzzle(Game.PERCORSO, 454) as Percorso
         openPuzzle(Game.PERCORSO, 454)
+        shot("8-percorso-inizio")
         fun line() = store.progress.record(Game.PERCORSO, 454).state
         val second = b.solved.indexOfFirst { b.numbers[it] == 2 }
         val part = b.solved.subList(0, second + 3)
@@ -171,11 +172,16 @@ class ScreensTest {
         }
         assertEquals(part, line())
         shot("8-percorso")
-        // un tocco su una casella senza numero non cambia niente, su un numero cancella fino a lì
+        // un tocco sulla linea, anche dove non c'è un numero, la cancella fino a lì
         board("Percorso").performTouchInput { click(at(part[second + 1], b.n)) }
+        assertEquals(part.dropLast(1), line())
+        // e trascinando da un punto più indietro si riparte da quello
+        board("Percorso").performTouchInput {
+            down(at(part[1], b.n))
+            for (c in part.drop(1)) moveTo(at(c, b.n))
+            up()
+        }
         assertEquals(part, line())
-        board("Percorso").performTouchInput { click(at(part[second], b.n)) }
-        assertEquals(part.dropLast(2), line())
         board("Percorso").performTouchInput {
             down(at(b.solved[0], b.n))
             for (c in b.solved) moveTo(at(c, b.n))
@@ -203,6 +209,12 @@ class ScreensTest {
     fun rettangoliPonti() {
         val a = store.puzzle(Game.RETTANGOLI, 88) as Rettangoli
         openPuzzle(Game.RETTANGOLI, 88)
+        // un rettangolo che ne incontra un altro si ferma prima
+        fun drawn() = a.rects(store.progress.record(Game.RETTANGOLI, 88).state)
+        board("Rettangoli").performTouchInput { swipe(at(2 * a.n, a.n), at(3 * a.n + 1, a.n), 200) }
+        board("Rettangoli").performTouchInput { swipe(at(0, a.n), at(2 * a.n + 1, a.n), 200) }
+        assertEquals(listOf(Rect(2, 0, 2, 2), Rect(0, 0, 2, 2)), drawn())
+        tap("Da capo")
         for (r in a.rects(a.solved)) board("Rettangoli").performTouchInput {
             swipe(at(r.row * a.n + r.column, a.n), at((r.row + r.height - 1) * a.n + r.column + r.width - 1, a.n), 200)
         }

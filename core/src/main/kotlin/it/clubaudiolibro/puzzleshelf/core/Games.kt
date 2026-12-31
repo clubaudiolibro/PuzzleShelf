@@ -28,15 +28,15 @@ enum class Game(val key: String, val title: String, val rule: String, val rules:
         listOf("Un tocco mette il sole, il secondo la luna, il terzo libera la casella.", "Le caselle con il fondo grigio sono già date e non si cambiano."),
     ),
     PERCORSO(
-        "percorso", "Percorso", "Una sola linea che passa dai numeri in ordine e copre tutte le caselle. Tocca un numero per cancellare fino a lì.",
+        "percorso", "Percorso", "Una sola linea che passa dai numeri in ordine e copre tutte le caselle. Tocca la linea per cancellarla fino a lì.",
         listOf(
             "Traccia una sola linea che parte dall'1 e tocca i numeri in ordine, fino all'ultimo.",
             "La linea deve passare una volta in tutte le caselle.",
             "I tratti neri spessi sono muri: non si attraversano.",
         ),
         listOf(
-            "Trascina il dito per allungare la linea. Ripassare su una casella già coperta non cancella niente.",
-            "Per tornare indietro tocca un numero già raggiunto: la linea si cancella fino a lì.",
+            "Trascina il dito per allungare la linea. Se trascinando ci ripassi sopra non si cancella niente.",
+            "Per tornare indietro tocca un punto della linea: si cancella fino a lì e puoi ripartire.",
             "Il prossimo numero da raggiungere è quello colorato.",
         ),
     ),
@@ -54,7 +54,7 @@ enum class Game(val key: String, val title: String, val rule: String, val rules:
         listOf(
             "Trascina il dito da un angolo all'altro del rettangolo.",
             "Quando il numero di caselle è giusto il rettangolo si riempie del suo colore.",
-            "Tocca un rettangolo per cancellarlo.",
+            "Un rettangolo nuovo non può coprire quelli già fatti: per cambiarne uno, toccalo e si cancella.",
         ),
     ),
     PONTI(

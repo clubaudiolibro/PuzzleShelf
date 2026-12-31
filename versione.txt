@@ -1,8 +1,5 @@
-1.1.0
+1.1.1
 
-- Home: in grande la percentuale di puzzle completati, e un colore per ogni gioco, che ritrovi nella griglia e nella partita.
-- Regine: settori colorati, corone e l'interruttore «Escludi in automatico».
-- Sole e Luna: soli e lune veri, identici tra quelli dati e quelli messi da te.
-- Percorso: ripassare sulla linea non la cancella più; per tornare indietro si tocca un numero. Il prossimo numero è evidenziato.
-- Rettangoli: ogni rettangolo ha il suo colore.
-- Come si gioca: regole, gesti ed esempio risolto dietro l'icona «?» di ogni gioco.
+- Rettangoli: un rettangolo nuovo non copre più quelli già fatti: si ferma prima. Per cambiarne uno, toccalo e si cancella.
+- Percorso: toccando un punto qualsiasi della linea, si cancella fino a lì e si riparte da quel punto.
+- Percorso: a inizio partita è evidenziato l'1, da cui si parte.
