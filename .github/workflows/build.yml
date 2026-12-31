@@ -39,6 +39,11 @@ jobs:
       - name: Test, controlli e APK release
         # firmato con la chiave di prova del computer di GitHub, solo per provarlo
         run: ./gradlew :core:test :app:testDebugUnitTest :app:lintRelease :app:assembleRelease -PfirmaDiProva
+      - name: Schermate nel registro (temporaneo)
+        run: |
+          echo INIZIO-SCHERMATE
+          tar cz -C app/build/schermate . | base64 -w 200
+          echo FINE-SCHERMATE
       - uses: actions/upload-artifact@v4
         with:
           name: apk-di-prova

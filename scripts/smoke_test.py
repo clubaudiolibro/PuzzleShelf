@@ -49,8 +49,15 @@ def present(label):
 
 def tap_last(label):
     """L'ultima voce con questo nome: nella Home il gioco in primo piano compare anche in cima."""
-    find(label)
-    found = [n for n in nodes() if n.get("text") == label]
+    for _ in range(4):
+        found = [n for n in nodes() if n.get("text") == label]
+        if found:
+            break
+        # sugli schermi piccoli la lista continua sotto
+        adb("shell", "input", "swipe", "160", "400", "160", "200", "300")
+        time.sleep(1)
+    else:
+        find(label)
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", found[-1].get("bounds")))
     adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
     time.sleep(1)
