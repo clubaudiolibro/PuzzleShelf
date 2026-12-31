@@ -57,13 +57,17 @@ class ProgressTest {
         assertEquals("1:02:05", Format.clock(3_725_000))
         assertEquals("44m", Format.duration(44 * 60_000L))
         assertEquals("16h 04m", Format.duration((16 * 60 + 4) * 60_000L))
+        assertEquals("0,00%", Format.percent(0, 6000))
+        assertEquals("20,47%", Format.percent(1228, 6000))
+        assertEquals("99,98%", Format.percent(5999, 6000))
+        assertEquals("100,00%", Format.percent(6000, 6000))
         assertEquals("1.028", Format.count(1028))
         assertEquals("30•12•2026", Format.date(today))
     }
 
     @Test
     fun `backup andata e ritorno senza perdite`() {
-        val p = Progress(showErrors = false).played(game, 7, listOf(0, 1, 2)).timed(Game.PONTI, 1000, 5).completed(Game.PONTI, 1000, today)
+        val p = Progress(showErrors = false, autoExclude = true).played(game, 7, listOf(0, 1, 2)).timed(Game.PONTI, 1000, 5).completed(Game.PONTI, 1000, today)
         assertEquals(p, Backup.decode(Backup.encode(p, 1)))
     }
 

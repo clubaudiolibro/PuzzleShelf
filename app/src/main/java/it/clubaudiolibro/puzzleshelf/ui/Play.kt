@@ -5,8 +5,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -35,13 +39,14 @@ fun PlayScreen(store: Store, game: Game, number: Int, onBack: () -> Unit, onNext
     var message by remember(puzzle) { mutableStateOf<String?>(null) }
     var selected by remember(puzzle) { mutableStateOf<Int?>(null) }
     var notes by remember(puzzle) { mutableStateOf(false) }
+    var help by rememberSaveable(puzzle) { mutableStateOf(false) }
 
     LaunchedEffect(puzzle) { store.update { it.opened(game, number) } }
 
     // il tempo corre solo con la partita davanti agli occhi
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(puzzle, over) {
-        if (!over) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+    LaunchedEffect(puzzle, over, help) {
+        if (!over && !help) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var last = SystemClock.elapsedRealtime()
             while (true) {
                 delay(1000)
@@ -82,13 +87,14 @@ fun PlayScreen(store: Store, game: Game, number: Int, onBack: () -> Unit, onNext
         }
     }
 
+    if (help) return RulesScreen(game) { help = false }
     Column(Modifier.fillMaxSize().padding(horizontal = Linea.margin), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            TopBar("${game.title} $number", Format.clock(record.ms), onBack)
+            TopBar("${game.title} $number", Format.clock(record.ms), game.color, { help = true }, onBack)
             val (done, total) = puzzle.progress(state)
             Row(Modifier.fillMaxWidth().height(36.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Label(Tier.of(number).title, 16, color = Linea.muted)
-                Label(if (over) "Completato" else "$done / $total", 20, weight = Extra, color = Linea.accent)
+                Label(if (over) "Completato" else "$done / $total", 20, weight = Extra, color = game.color)
             }
             Spacer(Modifier.height(8.dp))
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false), Alignment.TopCenter) {
@@ -96,15 +102,20 @@ fun PlayScreen(store: Store, game: Game, number: Int, onBack: () -> Unit, onNext
                 GameBoard(
                     puzzle, state, if (store.progress.showErrors && !over) puzzle.errors(state) else emptySet(), enabled = !over,
                     selected = selected, onSelect = { selected = it }, onChange = { change(it) }, modifier = Modifier.width(side),
+                    autoExclude = store.progress.autoExclude,
                 )
             }
             Spacer(Modifier.height(16.dp))
             if (over) {
-                Outcome(record)
+                Outcome(record, game)
             } else {
+                if (puzzle is Regine) {
+                    AutoExclude(store.progress.autoExclude, game) { on -> store.update { it.copy(autoExclude = on) } }
+                    Spacer(Modifier.height(12.dp))
+                }
                 if (puzzle is Sudoku) {
                     Keypad(
-                        notes, onNotes = { notes = !notes },
+                        notes, game, onNotes = { notes = !notes },
                         onDigit = { d -> selected?.let { change(if (notes) puzzle.note(state, it, d) else puzzle.put(state, it, d)) } },
                         onClear = { selected?.let { change(puzzle.clear(state, it)) } },
                     )
@@ -116,7 +127,7 @@ fun PlayScreen(store: Store, game: Game, number: Int, onBack: () -> Unit, onNext
         Spacer(Modifier.height(12.dp))
         if (over) {
             val next = store.progress.next(game, after = number)
-            if (store.progress.record(game, next).status != Status.COMPLETATO) MainButton("Vai al $next") { onNext(next) }
+            if (store.progress.record(game, next).status != Status.COMPLETATO) MainButton("Vai al $next", game.color) { onNext(next) }
             Spacer(Modifier.height(12.dp))
             PlainButton("Rigioca") { restart() }
         } else {
@@ -138,10 +149,21 @@ fun PlayScreen(store: Store, game: Game, number: Int, onBack: () -> Unit, onNext
 }
 
 @Composable
-private fun Outcome(record: Record) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-    Figure(Format.clock(record.ms), "tempo", Modifier.weight(1f), Linea.accent, size = 34)
+private fun Outcome(record: Record, game: Game) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
+    Figure(Format.clock(record.ms), "tempo", Modifier.weight(1f), game.color, size = 34)
     Figure(if (record.bestMs > 0) Format.clock(record.bestMs) else "–", "record senza aiuti", Modifier.weight(1f), size = 34)
     Figure("${record.hints}", if (record.hints == 1) "aiuto" else "aiuti", Modifier.weight(1f), size = 34)
+}
+
+@Composable
+private fun AutoExclude(on: Boolean, game: Game, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange), verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+        Label("Escludi in automatico", 16, weight = Semi)
+        Label("riga, colonna e caselle attorno alla corona", 14, color = Linea.muted)
+    }
+    Switch(on, null, colors = SwitchDefaults.colors(checkedTrackColor = game.color, uncheckedTrackColor = Linea.paper, uncheckedThumbColor = Linea.muted, uncheckedBorderColor = Linea.muted))
 }
 
 @Composable
@@ -159,7 +181,7 @@ private fun RowScope.Tool(text: String, icon: ImageVector, enabled: Boolean, onC
 }
 
 @Composable
-private fun Keypad(notes: Boolean, onNotes: () -> Unit, onDigit: (Int) -> Unit, onClear: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Keypad(notes: Boolean, game: Game, onNotes: () -> Unit, onDigit: (Int) -> Unit, onClear: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (d in 1..6) Box(
             Modifier.weight(1f).height(52.dp).border(2.dp, Linea.ink).clickable(role = Role.Button) { onDigit(d) }, Alignment.Center,
@@ -167,7 +189,7 @@ private fun Keypad(notes: Boolean, onNotes: () -> Unit, onDigit: (Int) -> Unit, 
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
-            Modifier.weight(1f).height(46.dp).background(if (notes) Linea.ink else Linea.paper).border(2.dp, Linea.ink).clickable(role = Role.Button, onClick = onNotes),
+            Modifier.weight(1f).height(46.dp).background(if (notes) game.color else Linea.paper).border(2.dp, if (notes) game.color else Linea.ink).clickable(role = Role.Button, onClick = onNotes),
             Alignment.Center,
         ) { Label(if (notes) "Note attive" else "Note", 16, weight = Semi, color = if (notes) Linea.paper else Linea.ink) }
         Box(Modifier.weight(1f).height(46.dp).border(2.dp, Linea.ink).clickable(role = Role.Button, onClick = onClear), Alignment.Center) {
