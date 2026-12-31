@@ -62,10 +62,14 @@ class PuzzleTest {
     }
 
     @Test
-    fun `percorso, la linea torna indietro e non passa dai muri`() {
+    fun `percorso, ripassare non cancella, un numero riporta indietro, i muri fermano`() {
         val p = all(Game.PERCORSO).first() as Percorso
         val path = p.solved.subList(0, 6)
-        assertEquals(path.subList(0, 3), p.go(path, path[2]))
+        for (c in path) assertEquals(path, p.go(path, c))
+        val whole = p.solved.dropLast(1)
+        whole.forEachIndexed { i, c -> assertEquals(if (p.numbers[c] != 0) whole.subList(0, i + 1) else whole, p.backTo(whole, c)) }
+        assertEquals(2, p.nextNumber(p.initial))
+        assertNull(p.nextNumber(p.solved))
         for (puzzle in all(Game.PERCORSO).take(200).map { it as Percorso }) for (c in 0 until puzzle.n * puzzle.n) {
             if (puzzle.wallRight(c)) assertFalse(puzzle.open(c, c + 1))
             if (puzzle.wallBelow(c)) assertFalse(puzzle.open(c + puzzle.n, c))
@@ -108,5 +112,47 @@ class PuzzleTest {
         val p = all(Game.PONTI).first() as Ponti
         assertEquals(p.initial, p.next(p.next(p.next(p.initial, 0), 0), 0))
         assertNotEquals(p.initial, p.next(p.initial, 0))
+    }
+
+    @Test
+    fun `regine, le caselle escluse in automatico seguono le regine`() {
+        val p = all(Game.REGINE).first() as Regine
+        val n = p.n
+        val cell = 2 * n + 2
+        val state = p.initial.with(cell, Regine.QUEEN)
+        val row = (0 until n).map { 2 * n + it }
+        val column = (0 until n).map { it * n + 2 }
+        val around = listOf(n + 1, n + 3, 3 * n + 1, 3 * n + 3)
+        assertEquals((row + column + around).toSet() - cell, p.autoExcluded(state))
+        assertTrue(p.autoExcluded(p.initial).isEmpty())
+        // su una casella già esclusa il primo tocco mette la regina, altrove esclude
+        assertEquals(Regine.QUEEN, p.next(state, 2 * n, auto = true)[2 * n])
+        assertEquals(Regine.EXCLUDED, p.next(state, 2 * n)[2 * n])
+        assertEquals(Regine.EXCLUDED, p.next(state, n * n - 1, auto = true)[n * n - 1])
+        // con le altre regine al loro posto, quella che manca non viene mai esclusa
+        for (q in all(Game.REGINE).map { it as Regine }) for (c in q.solved.indices) {
+            if (q.solved[c] == Regine.QUEEN) assertFalse(c in q.autoExcluded(q.solved.with(c, Regine.EMPTY)))
+        }
+    }
+
+    @Test
+    fun `rettangoli, ognuno ha il suo colore`() {
+        for (p in all(Game.RETTANGOLI).map { it as Rettangoli }) {
+            val rects = p.rects(p.solved)
+            val colors = rects.map { p.color(it)!! }
+            assertEquals(minOf(rects.size, Rettangoli.COLORS), colors.toSet().size)
+            for (a in rects.indices) for (b in 0 until a) if (rects[a].touches(rects[b])) assertNotEquals(colors[a], colors[b])
+            assertNull(p.color(Rect(0, 0, p.n, p.n)))
+        }
+    }
+
+    @Test
+    fun `gli esempi delle istruzioni sono giusti`() {
+        for (game in Game.entries) {
+            val p = game.example
+            assertTrue(p.isValid(p.initial) && p.isValid(p.solved) && p.isSolved(p.solved), game.title)
+            assertTrue(p.errors(p.solved).isEmpty(), game.title)
+            assertEquals(p.progress(p.solved).second, p.progress(p.solved).first, game.title)
+        }
     }
 }

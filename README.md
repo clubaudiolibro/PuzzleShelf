@@ -1,7 +1,7 @@
 # PuzzleShelf
 
 App Android personale con sei rompicapo da pochi minuti: Regine, Sole e Luna, Percorso, Mini Sudoku, Rettangoli e Ponti.
-Ogni gioco ha 1.000 puzzle, dal più facile al più difficile, tutti aperti da subito. Funziona senza internet;
+Ogni gioco ha 1.000 puzzle, dal più facile al più difficile, tutti aperti da subito, un suo colore e una pagina «Come si gioca». Funziona senza internet;
 i dati escono dal telefono solo se accendi il backup su Google Drive.
 
 ## Installare e aggiornare con Obtainium

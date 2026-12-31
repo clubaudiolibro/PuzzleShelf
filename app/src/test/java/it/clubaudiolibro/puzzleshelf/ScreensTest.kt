@@ -100,6 +100,12 @@ class ScreensTest {
             rule.onAllNodesWithText(g.title).onLast().performScrollTo().performClick()
             rule.onNodeWithText("Riprendi il", substring = true).performClick()
             shot("5-${g.key}")
+            // le istruzioni si aprono e si chiudono senza perdere la partita
+            rule.onNodeWithContentDescription("Come si gioca").performClick()
+            rule.onNodeWithText(g.rules[0]).assertExists()
+            shot("9-regole-${g.key}")
+            tap("Ho capito")
+            board(g.title).assertExists()
             back()
             back()
         }
@@ -126,6 +132,15 @@ class ScreensTest {
         board("Regine").performTouchInput { swipe(at(0, p.n), at(p.n - 1, p.n), 300) }
         assertEquals(p.n, store.progress.record(Game.REGINE, number).state.count { it == Regine.EXCLUDED })
         tap("Annulla")
+        // con l'interruttore acceso, su una casella esclusa dalla regina basta un tocco per la corona
+        repeat(2) { board("Regine").performTouchInput { click(at(0, p.n)) } }
+        tap("Escludi in automatico")
+        assertEquals(true, store.progress.autoExclude)
+        shot("6-regine-automatico")
+        board("Regine").performTouchInput { click(at(1, p.n)) }
+        assertEquals(Regine.QUEEN, store.progress.record(Game.REGINE, number).state[1])
+        tap("Escludi in automatico")
+        tap("Da capo")
         for (c in p.solved.indices.filter { p.solved[it] == Regine.QUEEN }) repeat(2) { board("Regine").performTouchInput { click(at(c, p.n)) } }
         rule.onNodeWithText("Completato").assertExists()
         assertEquals(Status.COMPLETATO, store.progress.record(Game.REGINE, number).status)
@@ -145,6 +160,22 @@ class ScreensTest {
 
         val b = store.puzzle(Game.PERCORSO, 454) as Percorso
         openPuzzle(Game.PERCORSO, 454)
+        fun line() = store.progress.record(Game.PERCORSO, 454).state
+        val second = b.solved.indexOfFirst { b.numbers[it] == 2 }
+        val part = b.solved.subList(0, second + 3)
+        // andata e ritorno sulle stesse caselle: la linea resta
+        board("Percorso").performTouchInput {
+            down(at(part[0], b.n))
+            for (c in part + part.reversed()) moveTo(at(c, b.n))
+            up()
+        }
+        assertEquals(part, line())
+        shot("8-percorso")
+        // un tocco su una casella senza numero non cambia niente, su un numero cancella fino a lì
+        board("Percorso").performTouchInput { click(at(part[second + 1], b.n)) }
+        assertEquals(part, line())
+        board("Percorso").performTouchInput { click(at(part[second], b.n)) }
+        assertEquals(part.dropLast(2), line())
         board("Percorso").performTouchInput {
             down(at(b.solved[0], b.n))
             for (c in b.solved) moveTo(at(c, b.n))

@@ -66,7 +66,19 @@ class Regine(override val n: Int, regions: String, solution: String) : Puzzle() 
     fun attacks(a: Int, b: Int): Boolean = a != b &&
         (a / n == b / n || a % n == b % n || region[a] == region[b] || (abs(a / n - b / n) <= 1 && abs(a % n - b % n) <= 1))
 
-    fun next(state: List<Int>, cell: Int): List<Int> = state.with(cell, (state[cell] + 1) % 3)
+    /**
+     * Le caselle libere che le regine già messe escludono da sole: riga, colonna e tutto attorno.
+     * Si ricavano ogni volta e non si salvano: tolta la regina, spariscono.
+     */
+    fun autoExcluded(state: List<Int>): Set<Int> = placed(state).let { q ->
+        state.indices.filter { c ->
+            state[c] == EMPTY && q.any { c / n == it / n || c % n == it % n || (abs(c / n - it / n) <= 1 && abs(c % n - it % n) <= 1) }
+        }.toSet()
+    }
+
+    /** Vuota, esclusa, regina. Una casella già esclusa in automatico ([auto]) passa subito alla regina. */
+    fun next(state: List<Int>, cell: Int, auto: Boolean = false): List<Int> =
+        state.with(cell, if (auto && cell in autoExcluded(state)) QUEEN else (state[cell] + 1) % 3)
     override fun isSolved(state: List<Int>) = placed(state).toSet() == queens
     override fun isValid(state: List<Int>) = state.size == n * n && state.all { it in 0..2 }
     override fun progress(state: List<Int>) = placed(state).size to n
@@ -150,10 +162,16 @@ class Percorso(override val n: Int, val numbers: List<Int>, private val walls: S
         return number == path.maxOf { numbers[it] } + 1 && (number != last || path.size == n * n - 1)
     }
 
-    /** Porta la linea verso [cell]: torna indietro se ci è già passata, altrimenti avanza dritta fin dove può. */
+    /** Il prossimo numero da raggiungere, null se sono finiti. */
+    fun nextNumber(path: List<Int>): Int? = (path.maxOf { numbers[it] } + 1).takeIf { it <= last }
+
+    /** Toccando un numero già raggiunto la linea si cancella fino a lì. Le altre caselle non cancellano niente. */
+    fun backTo(path: List<Int>, cell: Int): List<Int> =
+        if (numbers[cell] != 0 && cell in path) path.subList(0, path.indexOf(cell) + 1).toList() else path
+
+    /** Porta la linea verso [cell], dritta fin dove può. Se ci è già passata resta com'è. */
     fun go(path: List<Int>, cell: Int): List<Int> {
-        val at = path.indexOf(cell)
-        if (at >= 0) return path.subList(0, at + 1).toList()
+        if (cell in path) return path
         val from = path.last()
         val step = when {
             from / n == cell / n -> if (cell > from) 1 else -1
@@ -227,6 +245,8 @@ class Sudoku(given: String, solution: String) : Puzzle() {
 data class Rect(val row: Int, val column: Int, val height: Int, val width: Int) {
     val area get() = height * width
     fun contains(r: Int, c: Int) = r in row until row + height && c in column until column + width
+    /** Hanno un pezzo di lato in comune, o anche solo un angolo. */
+    fun touches(o: Rect) = row <= o.row + o.height && o.row <= row + height && column <= o.column + o.width && o.column <= column + width
     fun overlaps(o: Rect) = row < o.row + o.height && o.row < row + height && column < o.column + o.width && o.column < column + width
 }
 
@@ -241,6 +261,26 @@ class Rettangoli(override val n: Int, val numbers: List<Int>, private val answer
     /** Un solo numero dentro, uguale al numero di caselle. */
     fun fits(rect: Rect): Boolean =
         numbers.indices.filter { numbers[it] != 0 && rect.contains(it / n, it % n) }.let { it.size == 1 && numbers[it[0]] == rect.area }
+
+    /**
+     * Un colore (da 0 a [COLORS] - 1) per ogni numero, e quindi per ogni rettangolo: tutti diversi finché
+     * bastano, poi si ripetono solo tra rettangoli che nella soluzione non si toccano.
+     */
+    private val colors: Map<Int, Int> = buildMap {
+        val given = mutableListOf<Pair<Rect, Int>>()
+        for (r in answer) {
+            val near = given.filter { it.first.touches(r) }.map { it.second }.toSet()
+            val color = (0 until COLORS).filter { it !in near }.minBy { c -> given.count { it.second == c } }
+            given += r to color
+            put(numbers.indices.first { numbers[it] != 0 && r.contains(it / n, it % n) }, color)
+        }
+    }
+
+    /** Il colore del numero in [cell]. */
+    fun color(cell: Int): Int? = colors[cell]
+
+    /** Il colore di un rettangolo disegnato: quello del suo numero, null se non ne contiene esattamente uno. */
+    fun color(rect: Rect): Int? = colors.keys.filter { rect.contains(it / n, it % n) }.singleOrNull()?.let(colors::get)
 
     /** Il rettangolo nuovo prende il posto di quelli che copre. */
     fun add(state: List<Int>, rect: Rect): List<Int> = encode(rects(state).filterNot { it.overlaps(rect) } + rect)
@@ -261,6 +301,8 @@ class Rettangoli(override val n: Int, val numbers: List<Int>, private val answer
         val missing = answer.firstOrNull { it !in now } ?: return null
         return Hint(encode(now + missing), "Ho disegnato un rettangolo da ${missing.area}.")
     }
+
+    companion object { const val COLORS = 12 }
 }
 
 data class Island(val row: Int, val column: Int, val bridges: Int)

@@ -1,6 +1,7 @@
 package it.clubaudiolibro.puzzleshelf.core
 
 import java.time.LocalDate
+import java.util.Locale
 import kotlinx.serialization.Serializable
 
 enum class Status { DA_FARE, IN_CORSO, COMPLETATO }
@@ -38,6 +39,8 @@ data class Progress(
     val days: Set<Long> = emptySet(),
     val last: Position? = null,
     val showErrors: Boolean = true,
+    /** In Regine: ogni regina esclude da sola riga, colonna e caselle attorno. */
+    val autoExclude: Boolean = false,
 ) {
     fun of(game: Game): Map<Int, Record> = records[game.key].orEmpty()
     fun record(game: Game, number: Int): Record = of(game)[number] ?: Record()
@@ -88,6 +91,9 @@ data class GameStats(val game: Game, val done: Int, val inProgress: Int, val tot
 }
 
 object Stats {
+    /** I puzzle completati in tutti i giochi. */
+    fun done(progress: Progress): Int = Game.entries.sumOf { g -> progress.of(g).values.count { it.done } }
+
     fun of(progress: Progress, game: Game): GameStats {
         val all = progress.of(game).values
         val done = all.filter { it.done }
@@ -127,6 +133,9 @@ object Format {
         val m = ms / 60000
         return if (m < 60) "${m}m" else "${m / 60}h ${"%02d".format(m % 60)}m"
     }
+
+    /** 12,34% */
+    fun percent(part: Int, total: Int): String = "%.2f%%".format(Locale.ITALY, part * 100.0 / total)
 
     fun count(n: Int): String = if (n < 1000) "$n" else "${n / 1000}.${"%03d".format(n % 1000)}"
     fun date(d: LocalDate): String = "%02d•%02d•%d".format(d.dayOfMonth, d.monthValue, d.year)
