@@ -206,7 +206,7 @@ fun BackupScreen(store: Store) {
 
 @Composable
 private fun Toggle(title: String, text: String, on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) =
-    Row(Modifier.fillMaxWidth().toggleable(on, enabled, Role.Switch, onChange), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = onChange), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Label(title, 18, weight = Semi)
             Label(text, 15, color = Linea.muted, line = 20)
