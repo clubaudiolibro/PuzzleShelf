@@ -1,0 +1,3 @@
+1.0.0
+
+Prima versione: Regine, Sole e Luna, Percorso, Mini Sudoku, Rettangoli e Ponti, con 1.000 puzzle ciascuno. Griglia dei puzzle completati, in corso e da fare, statistiche, aiuti e backup su Google Drive.

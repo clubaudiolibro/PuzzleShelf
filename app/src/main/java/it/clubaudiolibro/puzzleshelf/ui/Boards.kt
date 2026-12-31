@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -90,7 +91,7 @@ private fun Board(
             onEnd(moved)
         }
     }
-    Canvas(modifier.fillMaxWidth().aspectRatio(1f).semantics { contentDescription = description }.then(touch)) {
+    Canvas(modifier.fillMaxWidth().aspectRatio(1f).clipToBounds().semantics { contentDescription = description }.then(touch)) {
         Pen(this, n, measurer).draw()
     }
 }
