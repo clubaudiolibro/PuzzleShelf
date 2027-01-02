@@ -25,7 +25,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.delay
 
 @Composable
-fun PlayScreen(store: Store, game: Game, number: Int, onBack: () -> Unit, onHome: () -> Unit, onNext: (Int) -> Unit) {
+fun PlayScreen(store: Store, game: Game, number: Int, onBack: () -> Unit, onHome: () -> Unit, onGallery: (Picture) -> Unit, onNext: (Int) -> Unit) {
     val puzzle = remember(game, number) { store.puzzle(game, number) }
     val record = store.progress.record(game, number)
     // una partita ripristinata da un file potrebbe non avere la forma giusta
@@ -126,6 +126,7 @@ fun PlayScreen(store: Store, game: Game, number: Int, onBack: () -> Unit, onHome
         }
         Spacer(Modifier.height(12.dp))
         if (over) {
+            NewPiece(Gallery(store.progress, LocalDate.now()).waiting, onGallery)
             val next = store.progress.next(game, after = number)
             if (store.progress.record(game, next).status != Status.COMPLETATO) MainButton("Vai al $next", game.color) { onNext(next) }
             Spacer(Modifier.height(12.dp))
@@ -149,6 +150,23 @@ fun PlayScreen(store: Store, game: Game, number: Int, onBack: () -> Unit, onHome
         }
         Spacer(Modifier.height(18.dp))
     }
+}
+
+/** A puzzle finito: i pezzi appena vinti, da andare a mettere. */
+@Composable
+private fun NewPiece(waiting: List<Achievement>, onGallery: (Picture) -> Unit) {
+    val first = waiting.firstOrNull() ?: return
+    Row(
+        Modifier.fillMaxWidth().border(3.dp, Linea.accent).clickable(role = Role.Button) { onGallery(Picture.of(first)) }.padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PieceMark(Modifier.size(38.dp))
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Label(if (waiting.size == 1) "Nuovo pezzo!" else "${waiting.size} nuovi pezzi!", 18, weight = Extra, color = Linea.accent)
+            Label(if (waiting.size == 1) first.text else "Tocca per metterli nella galleria", 14, color = Linea.muted)
+        }
+    }
+    Spacer(Modifier.height(12.dp))
 }
 
 @Composable
