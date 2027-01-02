@@ -17,9 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -29,14 +27,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import it.clubaudiolibro.puzzleshelf.core.*
 import it.clubaudiolibro.puzzleshelf.data.Store
-import java.io.IOException
 import java.time.LocalDate
 
 /** Le immagini da comporre: ogni achievement dà un pezzo, e di ognuno si legge sempre come ottenerlo. */
@@ -230,15 +225,5 @@ private fun Path.edge(from: Offset, along: Offset, bump: Int) {
     at(1f, 0f).let { lineTo(it.x, it.y) }
 }
 
-private fun load(context: Context, picture: Picture): ImageBitmap = try {
+private fun load(context: Context, picture: Picture): ImageBitmap =
     context.assets.open("galleria/${picture.key}.webp").use { BitmapFactory.decodeStream(it) }.asImageBitmap()
-} catch (_: IOException) {
-    draft(picture)
-}
-
-/** Provvisoria: un mosaico con i colori dei giochi, finché l'immagine vera non c'è. */
-private fun draft(picture: Picture): ImageBitmap = ImageBitmap(600, 600).also { image ->
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(image), Size(600f, 600f)) {
-        for (i in 0 until 36) drawRect(Linea.areas[(i * 5 + i / 6 + picture.ordinal) % Linea.areas.size], Offset(i % 6 * 100f, i / 6 * 100f), Size(100f, 100f))
-    }
-}

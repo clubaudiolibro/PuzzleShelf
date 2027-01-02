@@ -27,7 +27,7 @@ La chiave di firma sta nei secret `SIGNING_KEYSTORE` e `SIGNING_PASSWORD` e deve
 - `core/`: regole dei giochi, aiuti, progressi, statistiche, formato del backup. Non dipende da Android.
 - `app/`: schermate (Jetpack Compose), salvataggio, Drive. Colori e caratteri: `app/src/main/java/it/clubaudiolibro/puzzleshelf/ui/Linea.kt`.
 - `app/src/main/assets/puzzle/`: i puzzle, uno per riga. **L'ordine non va mai cambiato**: i progressi salvati si riferiscono al numero di riga.
-- `app/src/main/assets/galleria/`: le immagini della galleria. Gli achievement stanno in `core/.../Gallery.kt`; **le loro chiavi non vanno mai cambiate**: sono nei dati salvati.
+- `app/src/main/assets/galleria/`: le immagini della galleria (originali vettoriali in `strumenti/galleria/`). Gli achievement stanno in `core/.../Gallery.kt`; **le loro chiavi non vanno mai cambiate**: sono nei dati salvati.
 - `strumenti/genera.cpp`: il programma che li ha generati, scartando i doppioni e le soluzioni non uniche.
 - `strumenti/verifica.py`: il controllo indipendente (OR-Tools): ogni puzzle ha una e una sola soluzione.
 
