@@ -132,6 +132,13 @@ def main():
         find("Puzzle 1, in corso")
         tap("Indietro")
 
+    # i puzzle fatti con «Aiuto» hanno dato i primi pezzi della galleria
+    tap("Galleria")
+    find("Arcipelago, 0 pezzi su 9")
+    tap("Metti il pezzo")
+    find("Arcipelago, 1 pezzi su 9")
+    check_still("galleria")
+
     tap("Statistiche")
     find("tempo totale di gioco")
     tap("Backup")

@@ -72,7 +72,7 @@ class ScreensTest {
         }
     }
 
-    private fun tap(text: String) = rule.onAllNodesWithText(text).onLast().performClick()
+    private fun tap(text: String, substring: Boolean = false) = rule.onAllNodesWithText(text, substring).onLast().performClick()
     private fun board(title: String) = rule.onNodeWithContentDescription("Tavola di $title")
     private fun TouchInjectionScope.at(cell: Int, n: Int) = Offset((cell % n + .5f) * width / n, (cell / n + .5f) * height / n)
     private fun back() = rule.onNodeWithContentDescription("Indietro").performClick()
@@ -236,6 +236,53 @@ class ScreensTest {
             if (b.solved[i] == 2) board("Ponti").performTouchInput { click((at(p.row * b.n + p.column, b.n) + at(q.row * b.n + q.column, b.n)) / 2f) }
         }
         rule.onNodeWithText("Completato").assertExists()
+    }
+
+    @Test
+    fun galleria() {
+        // dai progressi già fatti si parte con dei pezzi da mettere
+        val won = Gallery(store.progress, today).waiting.filter { it in Picture.ARCIPELAGO.achievements }
+        assertEquals(8, won.size)
+        tap("Galleria")
+        shot("10-galleria-da-mettere")
+        rule.onNodeWithText("Metti gli 8 pezzi").performClick()
+        rule.waitForIdle()
+        assertEquals(won.map { it.key }.toSet(), store.progress.placed)
+        shot("10-galleria-arcipelago")
+        tap("Castello")
+        tap("Metti i", substring = true)
+        // toccando un pezzo che manca si legge come ottenerlo
+        val missing = Picture.CASTELLO.achievements.first { it.key == "50-ponti" }
+        val cell = Picture.CASTELLO.cell(Picture.CASTELLO.achievements.indexOf(missing))
+        rule.onNodeWithContentDescription("Castello, ", substring = true).performTouchInput { click(at(cell, 4)) }
+        shot("10-galleria-castello")
+        rule.onAllNodesWithText(missing.text).assertCountEquals(2)
+        tap("Città")
+        shot("10-galleria-citta")
+        // completa: l'immagine intera, senza i tagli
+        rule.runOnUiThread { store.tick { it.copy(allGamesInADay = true, placed = Picture.all.map { a -> a.key }.toSet()) } }
+        tap("Arcipelago")
+        rule.onNodeWithText("Immagine completata!").assertExists()
+        shot("10-galleria-completa")
+    }
+
+    @Test
+    fun aFinePuzzleCompareIlPezzo() {
+        rule.runOnUiThread { store.tick { Progress() } }
+        val p = store.puzzle(Game.SUDOKU, 1) as Sudoku
+        rule.onAllNodesWithText("Mini Sudoku").onLast().performScrollTo().performClick()
+        tap("Gioca il 1")
+        for (i in (0 until 36).filter { !p.isGiven(it) }) {
+            board("Mini Sudoku").performTouchInput { click(at(i, 6)) }
+            tap("${p.solved[i]}")
+        }
+        shot("11-nuovo-pezzo")
+        tap("Nuovo pezzo!")
+        tap("Metti il pezzo")
+        assertEquals(setOf("primo-sudoku"), store.progress.placed)
+        back()
+        rule.onNodeWithText("Completato").assertExists()
+        rule.onAllNodesWithText("Nuovo pezzo!").assertCountEquals(0)
     }
 
     @Test

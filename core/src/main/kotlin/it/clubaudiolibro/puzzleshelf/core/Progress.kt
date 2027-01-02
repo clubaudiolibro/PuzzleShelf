@@ -22,6 +22,9 @@ data class Record(
     /** Miglior tempo senza aiuti, 0 se non c'è. */
     val bestMs: Long = 0,
 ) {
+    /** Completato almeno una volta senza aiuti. */
+    val withoutHints: Boolean get() = done && bestMs > 0
+
     val status: Status get() = when {
         done -> Status.COMPLETATO
         state.isNotEmpty() -> Status.IN_CORSO
@@ -40,6 +43,13 @@ data class Progress(
     val last: Position? = null,
     /** In Regine: ogni regina esclude da sola riga, colonna e caselle attorno. */
     val autoExclude: Boolean = false,
+    /** L'ultimo giorno in cui è stato completato un puzzle, e in quali giochi. */
+    val gamesDay: Long = 0,
+    val gamesOfDay: Set<String> = emptySet(),
+    /** Almeno una volta sono stati completati puzzle di tutti i giochi nello stesso giorno. */
+    val allGamesInADay: Boolean = false,
+    /** Gli achievement il cui pezzo è già stato messo nella galleria. */
+    val placed: Set<String> = emptySet(),
 ) {
     fun of(game: Game): Map<Int, Record> = records[game.key].orEmpty()
     fun record(game: Game, number: Int): Record = of(game)[number] ?: Record()
@@ -64,11 +74,15 @@ data class Progress(
         val r = record(game, number)
         val best = when {
             r.hints > 0 -> r.bestMs
-            r.bestMs == 0L -> r.ms
-            else -> minOf(r.bestMs, r.ms)
+            r.bestMs == 0L -> r.ms.coerceAtLeast(1)
+            else -> minOf(r.bestMs, r.ms.coerceAtLeast(1))
         }
         val saved = r.copy(state = emptyList(), done = true, firstMs = if (r.done) r.firstMs else r.ms, bestMs = best)
-        return with(game, number, saved).copy(days = days + today.toEpochDay())
+        val day = today.toEpochDay()
+        val games = (if (gamesDay == day) gamesOfDay else emptySet()) + game.key
+        return with(game, number, saved).copy(
+            days = days + day, gamesDay = day, gamesOfDay = games, allGamesInADay = allGamesInADay || games.size == Game.entries.size,
+        )
     }
 
     /** Rigioca da zero un puzzle già completato: resta completato, riparte il tempo. */

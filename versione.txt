@@ -1,5 +1,6 @@
-1.2.0
+1.3.0
 
-- Home: tolta la riga che suggeriva cosa giocare.
-- A puzzle finito c'è anche il tasto Home, che riporta all'elenco dei giochi.
-- Gli errori non vengono più evidenziati in nero, in nessun gioco.
+- Galleria: tre immagini da comporre, un pezzo per ogni achievement. Tocca un pezzo mancante per vedere come si ottiene.
+- I puzzle già completati contano: trovi subito i primi pezzi da mettere.
+- Quando vinci un pezzo lo vedi a fine puzzle.
+- I pezzi entrano anche nel backup.
